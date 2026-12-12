@@ -1,27 +1,27 @@
 :root {
-  --bg: #0b0f17;
-  --surface: #111827;
-  --surface-elevated: #172033;
-  --border: #1f2937;
-  --border-hover: #334155;
-  --text: #f3f4f6;
-  --text-muted: #9ca3af;
+  --bg: #000000;
+  --surface: rgba(10, 12, 18, 0.78);
+  --surface-elevated: rgba(20, 24, 34, 0.85);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-hover: rgba(255, 255, 255, 0.22);
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
   --primary: #3b82f6;
   --primary-hover: #2563eb;
   --success: #10b981;
-  --success-bg: rgba(16, 185, 129, 0.12);
+  --success-bg: rgba(16, 185, 129, 0.14);
   --warning: #f59e0b;
-  --warning-bg: rgba(245, 158, 11, 0.12);
+  --warning-bg: rgba(245, 158, 11, 0.14);
   --danger: #ef4444;
-  --danger-bg: rgba(239, 68, 68, 0.12);
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --danger-bg: rgba(239, 68, 68, 0.14);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
   --radius: 10px;
 }
 
 [data-theme='light'] {
   --bg: #f8fafc;
-  --surface: #ffffff;
-  --surface-elevated: #f1f5f9;
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-elevated: rgba(241, 245, 249, 0.9);
   --border: #e2e8f0;
   --border-hover: #cbd5e1;
   --text: #0f172a;
@@ -56,11 +56,20 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  position: relative;
+}
+
+.antigravity-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
 }
 
 .topbar {
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+  backdrop-filter: blur(12px);
   position: sticky;
   top: 0;
   z-index: 20;
@@ -120,6 +129,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  position: relative;
+  z-index: 1;
 }
 
 /* Error Banner */
@@ -151,6 +162,7 @@ body {
 
 .stat-card {
   background: var(--surface);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px 18px;
@@ -196,6 +208,7 @@ body {
   gap: 12px;
   flex-wrap: wrap;
   background: var(--surface);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 12px 14px;
@@ -392,6 +405,7 @@ body {
 
 .instance-card {
   background: var(--surface);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 18px;
@@ -539,6 +553,7 @@ body {
 /* Empty State */
 .empty-state {
   background: var(--surface);
+  backdrop-filter: blur(12px);
   border: 1px dashed var(--border-hover);
   border-radius: var(--radius);
   padding: 48px 24px;

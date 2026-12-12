@@ -13,6 +13,7 @@ import { StatsBar } from '../components/StatsBar';
 import { FilterBar } from '../components/FilterBar';
 import { InstanceCard } from '../components/InstanceCard';
 import { InstanceForm } from '../components/InstanceForm';
+import Antigravity from '../components/Antigravity';
 
 export function Dashboard() {
   const {
@@ -71,6 +72,18 @@ export function Dashboard() {
 
   return (
     <div className="app-shell">
+      <div className="antigravity-bg" aria-hidden="true">
+        <Antigravity
+          count={1200}
+          magnetRadius={8}
+          ringRadius={6}
+          particleSize={0.85}
+          colors={['#3b82f6', '#6366f1', '#38bdf8']}
+          ambient={0.22}
+          opacity={theme === 'dark' ? 0.85 : 0.45}
+          lightMode={theme === 'light'}
+        />
+      </div>
       <header className="topbar">
         <div className="topbar__inner">
           <div className="brand">
