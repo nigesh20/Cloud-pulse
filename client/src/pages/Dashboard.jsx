@@ -78,9 +78,13 @@ export function Dashboard() {
           magnetRadius={8}
           ringRadius={6}
           particleSize={0.85}
-          colors={['#3b82f6', '#6366f1', '#38bdf8']}
+          colors={
+            theme === 'dark'
+              ? ['#ffffff', '#d4d4d8', '#a1a1aa']
+              : ['#09090b', '#3f3f46', '#71717a']
+          }
           ambient={0.22}
-          opacity={theme === 'dark' ? 0.85 : 0.45}
+          opacity={theme === 'dark' ? 0.8 : 0.45}
           lightMode={theme === 'light'}
         />
       </div>

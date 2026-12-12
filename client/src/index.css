@@ -1,40 +1,42 @@
 :root {
   --bg: #000000;
-  --surface: rgba(10, 12, 18, 0.78);
-  --surface-elevated: rgba(20, 24, 34, 0.85);
-  --border: rgba(255, 255, 255, 0.1);
-  --border-hover: rgba(255, 255, 255, 0.22);
-  --text: #f8fafc;
-  --text-muted: #94a3b8;
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
+  --surface: rgba(10, 10, 10, 0.8);
+  --surface-elevated: rgba(24, 24, 27, 0.88);
+  --border: rgba(255, 255, 255, 0.14);
+  --border-hover: rgba(255, 255, 255, 0.3);
+  --text: #ffffff;
+  --text-muted: #a1a1aa;
+  --primary: #ffffff;
+  --primary-hover: #e4e4e7;
+  --primary-text: #000000;
   --success: #10b981;
   --success-bg: rgba(16, 185, 129, 0.14);
   --warning: #f59e0b;
   --warning-bg: rgba(245, 158, 11, 0.14);
   --danger: #ef4444;
   --danger-bg: rgba(239, 68, 68, 0.14);
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
   --radius: 10px;
 }
 
 [data-theme='light'] {
-  --bg: #f8fafc;
-  --surface: rgba(255, 255, 255, 0.82);
-  --surface-elevated: rgba(241, 245, 249, 0.9);
-  --border: #e2e8f0;
-  --border-hover: #cbd5e1;
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
+  --bg: #ffffff;
+  --surface: rgba(255, 255, 255, 0.84);
+  --surface-elevated: rgba(244, 244, 245, 0.92);
+  --border: #e4e4e7;
+  --border-hover: #a1a1aa;
+  --text: #09090b;
+  --text-muted: #71717a;
+  --primary: #09090b;
+  --primary-hover: #27272a;
+  --primary-text: #ffffff;
   --success: #059669;
   --success-bg: rgba(5, 150, 105, 0.1);
   --warning: #d97706;
   --warning-bg: rgba(217, 119, 6, 0.1);
   --danger: #dc2626;
   --danger-bg: rgba(220, 38, 38, 0.1);
-  --shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+  --shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
 }
 
 *,
@@ -96,8 +98,8 @@ body {
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #3b82f6, #6366f1);
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-text);
   display: grid;
   place-items: center;
 }
@@ -274,7 +276,7 @@ body {
 
 .pill-btn--active {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-text);
 }
 
 /* Inputs & Buttons */
@@ -333,7 +335,7 @@ body {
 
 .btn--primary {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-text);
 }
 
 .btn--primary:hover:not(:disabled) {
