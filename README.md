@@ -33,6 +33,12 @@
 Cloud-pulse/
 ├── .gitignore
 ├── README.md
+├── docs/
+│   └── screenshots/
+│       ├── dashboard-dark.jpg
+│       ├── dashboard-empty.jpg
+│       ├── register-modal.jpg
+│       └── register.png
 ├── server/
 │   ├── .env.example
 │   ├── package.json
@@ -176,13 +182,19 @@ If `MONGO_URI_TEST` is set in the environment, Jest connects to that isolated da
 
 ---
 
-## 7. Screenshots / Demo Placeholder
+## 7. Screenshots
 
-> **[PLACEHOLDER — Replace with your actual screenshots or GIF before submission]**
->
-> - `docs/screenshots/dashboard-dark.png` — Main CloudPulse Dashboard (StatsBar + Instance Grid in Dark Mode)
-> - `docs/screenshots/register-modal.png` — Register Instance Modal with Validation
-> - `docs/screenshots/demo.gif` — End-to-end walkthrough: creating an instance, toggling `running`/`stopped`, and filtering by region
+### Authentication — Create Account
+![Create Account](docs/screenshots/register.png)
+
+### Dashboard — Empty State
+![Dashboard Empty State](docs/screenshots/dashboard-empty.jpg)
+
+### Register Compute Instance Modal
+![Register Compute Instance Modal](docs/screenshots/register-modal.jpg)
+
+### Active Dashboard — Live Cost & Quota Tracking
+![CloudPulse Active Dashboard](docs/screenshots/dashboard-dark.jpg)
 
 ---
 
