@@ -7,7 +7,9 @@ import {
   Moon,
   AlertTriangle,
   X,
+  LogOut,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useInstances } from '../hooks/useInstances';
 import { StatsBar } from '../components/StatsBar';
 import { FilterBar } from '../components/FilterBar';
@@ -15,7 +17,8 @@ import { InstanceCard } from '../components/InstanceCard';
 import { InstanceForm } from '../components/InstanceForm';
 import Antigravity from '../components/Antigravity';
 
-export function Dashboard() {
+export function Dashboard({ theme: controlledTheme, onToggleTheme }) {
+  const { user, logout } = useAuth();
   const {
     instances,
     summary,
@@ -36,15 +39,22 @@ export function Dashboard() {
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingInstance, setEditingInstance] = useState(null);
-  const [theme, setTheme] = useState(() => localStorage.getItem('cloudpulse-theme') || 'dark');
+  const [localTheme, setLocalTheme] = useState(() => localStorage.getItem('cloudpulse-theme') || 'dark');
+  const theme = controlledTheme || localTheme;
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('cloudpulse-theme', theme);
-  }, [theme]);
+    if (!controlledTheme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('cloudpulse-theme', theme);
+    }
+  }, [theme, controlledTheme]);
 
   const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    if (onToggleTheme) {
+      onToggleTheme();
+    } else {
+      setLocalTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    }
   };
 
   const handleOpenCreate = () => {
@@ -124,6 +134,23 @@ export function Dashboard() {
             <button type="button" className="btn btn--primary" onClick={handleOpenCreate}>
               <Plus size={16} />
               Register Instance
+            </button>
+
+            {user && (
+              <span className="user-pill" title={user.email}>
+                {user.name}
+              </span>
+            )}
+
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={logout}
+              aria-label="Log out"
+              title="Log out"
+            >
+              <LogOut size={15} />
+              Logout
             </button>
           </div>
         </div>

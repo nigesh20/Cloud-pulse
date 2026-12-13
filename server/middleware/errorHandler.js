@@ -37,6 +37,15 @@ const errorHandler = (err, req, res, _next) => {
     });
   }
 
+  if (err.code === 11000) {
+    const field = Object.keys(err.keyValue || {})[0] || 'field';
+    return res.status(409).json({
+      success: false,
+      message: `${field} is already in use`,
+      errors: [{ field, message: `Duplicate value for ${field}` }],
+    });
+  }
+
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({
       success: false,

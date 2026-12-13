@@ -5,8 +5,11 @@ const request = require('supertest');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const app = require('../server');
 const { Instance } = require('../models/Instance');
+const { User } = require('../models/User');
 
 let mongoServer;
+let authToken;
+let userId;
 
 beforeAll(async () => {
   const testUri = process.env.MONGO_URI_TEST;
@@ -18,8 +21,22 @@ beforeAll(async () => {
   }
 });
 
+beforeEach(async () => {
+  const res = await request(app)
+    .post('/api/auth/register')
+    .send({
+      name: 'Test Engineer',
+      email: 'test@cloudpulse.dev',
+      password: 'Password123!',
+    });
+
+  authToken = res.body.token;
+  userId = res.body.user.id;
+});
+
 afterEach(async () => {
   await Instance.deleteMany({});
+  await User.deleteMany({});
 });
 
 afterAll(async () => {
@@ -39,10 +56,73 @@ describe('CloudPulse Instances API Integration Tests', () => {
     tags: ['llm', 'pytorch'],
   };
 
+  describe('Authentication & Protected Routes', () => {
+    it('returns 401 for unauthenticated requests to /api/instances', async () => {
+      const res = await request(app).get('/api/instances').expect(401);
+      expect(res.body.success).toBe(false);
+
+      await request(app).get('/api/instances/summary').expect(401);
+      await request(app).post('/api/instances').send(validPayload).expect(401);
+    });
+
+    it('returns 401 when Bearer token is invalid', async () => {
+      const res = await request(app)
+        .get('/api/instances')
+        .set('Authorization', 'Bearer invalid.jwt.token')
+        .expect(401);
+
+      expect(res.body.success).toBe(false);
+    });
+
+    it('logs in an existing user and supports demo login', async () => {
+      const loginRes = await request(app)
+        .post('/api/auth/login')
+        .send({
+          email: 'test@cloudpulse.dev',
+          password: 'Password123!',
+        })
+        .expect(200);
+
+      expect(loginRes.body.success).toBe(true);
+      expect(loginRes.body.token).toBeDefined();
+
+      const demoRes = await request(app).post('/api/auth/demo').expect(200);
+      expect(demoRes.body.success).toBe(true);
+      expect(demoRes.body.token).toBeDefined();
+      expect(demoRes.body.user.email).toBe('demo@cloudpulse.dev');
+    });
+
+    it('isolates instances per authenticated user', async () => {
+      await request(app)
+        .post('/api/instances')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send(validPayload)
+        .expect(201);
+
+      const otherUserRes = await request(app)
+        .post('/api/auth/register')
+        .send({
+          name: 'Other User',
+          email: 'other@cloudpulse.dev',
+          password: 'Password123!',
+        })
+        .expect(201);
+
+      const otherList = await request(app)
+        .get('/api/instances')
+        .set('Authorization', `Bearer ${otherUserRes.body.token}`)
+        .expect(200);
+
+      expect(otherList.body.count).toBe(0);
+      expect(otherList.body.data).toEqual([]);
+    });
+  });
+
   describe('POST /api/instances', () => {
     it('succeeds with 201 on valid payload', async () => {
       const res = await request(app)
         .post('/api/instances')
+        .set('Authorization', `Bearer ${authToken}`)
         .send(validPayload)
         .expect(201);
 
@@ -61,6 +141,7 @@ describe('CloudPulse Instances API Integration Tests', () => {
     it('fails with 400 on negative hourlyRate', async () => {
       const res = await request(app)
         .post('/api/instances')
+        .set('Authorization', `Bearer ${authToken}`)
         .send({ ...validPayload, hourlyRate: -5 })
         .expect(400);
 
@@ -73,6 +154,7 @@ describe('CloudPulse Instances API Integration Tests', () => {
     it('fails with 400 on invalid gpuType', async () => {
       const res = await request(app)
         .post('/api/instances')
+        .set('Authorization', `Bearer ${authToken}`)
         .send({ ...validPayload, gpuType: 'NVIDIA RTX 4090' })
         .expect(400);
 
@@ -86,6 +168,7 @@ describe('CloudPulse Instances API Integration Tests', () => {
     it('handles an empty database cleanly by returning zeros', async () => {
       const res = await request(app)
         .get('/api/instances/summary')
+        .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
       expect(res.body.success).toBe(true);
@@ -102,6 +185,7 @@ describe('CloudPulse Instances API Integration Tests', () => {
     it('returns accurate aggregated hourly, daily, and monthly totals for running instances', async () => {
       await Instance.create([
         {
+          user: userId,
           name: 'node-running-1',
           gpuType: 'NVIDIA A100',
           region: 'ap-south-1',
@@ -109,6 +193,7 @@ describe('CloudPulse Instances API Integration Tests', () => {
           status: 'running',
         },
         {
+          user: userId,
           name: 'node-running-2',
           gpuType: 'NVIDIA H100',
           region: 'us-east-1',
@@ -116,6 +201,7 @@ describe('CloudPulse Instances API Integration Tests', () => {
           status: 'running',
         },
         {
+          user: userId,
           name: 'node-stopped-1',
           gpuType: 'NVIDIA T4',
           region: 'eu-central-1',
@@ -126,6 +212,7 @@ describe('CloudPulse Instances API Integration Tests', () => {
 
       const res = await request(app)
         .get('/api/instances/summary')
+        .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
       expect(res.body.success).toBe(true);
@@ -142,10 +229,11 @@ describe('CloudPulse Instances API Integration Tests', () => {
 
   describe('PATCH /api/instances/:id', () => {
     it('toggles status between running and stopped', async () => {
-      const created = await Instance.create(validPayload);
+      const created = await Instance.create({ ...validPayload, user: userId });
 
       const res = await request(app)
         .patch(`/api/instances/${created._id}`)
+        .set('Authorization', `Bearer ${authToken}`)
         .send({ status: 'stopped' })
         .expect(200);
 
@@ -154,10 +242,11 @@ describe('CloudPulse Instances API Integration Tests', () => {
     });
 
     it('enforces schema validators on update', async () => {
-      const created = await Instance.create(validPayload);
+      const created = await Instance.create({ ...validPayload, user: userId });
 
       const res = await request(app)
         .patch(`/api/instances/${created._id}`)
+        .set('Authorization', `Bearer ${authToken}`)
         .send({ hourlyRate: 150 })
         .expect(400);
 
@@ -171,6 +260,7 @@ describe('CloudPulse Instances API Integration Tests', () => {
     it('returns 400 CastError on GET /api/instances/invalid-id', async () => {
       const res = await request(app)
         .get('/api/instances/invalid-id')
+        .set('Authorization', `Bearer ${authToken}`)
         .expect(400);
 
       expect(res.body.success).toBe(false);
@@ -180,6 +270,7 @@ describe('CloudPulse Instances API Integration Tests', () => {
     it('filters by status, region, search, and sorts by rate_desc', async () => {
       await Instance.create([
         {
+          user: userId,
           name: 'alpha-t4',
           gpuType: 'NVIDIA T4',
           region: 'ap-south-1',
@@ -188,6 +279,7 @@ describe('CloudPulse Instances API Integration Tests', () => {
           tags: ['inference'],
         },
         {
+          user: userId,
           name: 'beta-h100',
           gpuType: 'NVIDIA H100',
           region: 'ap-south-1',
@@ -196,6 +288,7 @@ describe('CloudPulse Instances API Integration Tests', () => {
           tags: ['training'],
         },
         {
+          user: userId,
           name: 'gamma-a100',
           gpuType: 'NVIDIA A100',
           region: 'us-east-1',
@@ -207,6 +300,7 @@ describe('CloudPulse Instances API Integration Tests', () => {
 
       const res = await request(app)
         .get('/api/instances?status=running&region=ap-south-1&sort=rate_desc')
+        .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
       expect(res.body.count).toBe(2);
@@ -217,14 +311,16 @@ describe('CloudPulse Instances API Integration Tests', () => {
 
   describe('DELETE /api/instances/:id', () => {
     it('deletes an existing instance and returns 404 for non-existent id', async () => {
-      const created = await Instance.create(validPayload);
+      const created = await Instance.create({ ...validPayload, user: userId });
 
       await request(app)
         .delete(`/api/instances/${created._id}`)
+        .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
       await request(app)
         .delete(`/api/instances/${created._id}`)
+        .set('Authorization', `Bearer ${authToken}`)
         .expect(404);
     });
   });

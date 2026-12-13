@@ -19,6 +19,12 @@ const STATUSES = ['running', 'stopped'];
 
 const instanceSchema = new mongoose.Schema(
   {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
     name: {
       type: String,
       required: [true, 'Instance name is required'],
@@ -50,6 +56,7 @@ const instanceSchema = new mongoose.Schema(
     },
     status: {
       type: String,
+      required: [true, 'Status is required'],
       enum: {
         values: STATUSES,
         message: 'Status must be either running or stopped',
@@ -71,6 +78,7 @@ const instanceSchema = new mongoose.Schema(
 );
 
 instanceSchema.index({ status: 1, region: 1 });
+instanceSchema.index({ user: 1, status: 1, region: 1 });
 
 const Instance = mongoose.model('Instance', instanceSchema);
 

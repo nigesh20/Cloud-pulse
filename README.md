@@ -40,13 +40,17 @@ Cloud-pulse/
 │   ├── config/
 │   │   └── db.js
 │   ├── controllers/
+│   │   ├── authController.js
 │   │   └── instanceController.js
 │   ├── middleware/
+│   │   ├── authMiddleware.js
 │   │   ├── errorHandler.js
 │   │   └── validateRequest.js
 │   ├── models/
-│   │   └── Instance.js
+│   │   ├── Instance.js
+│   │   └── User.js
 │   ├── routes/
+│   │   ├── authRoutes.js
 │   │   └── instanceRoutes.js
 │   └── tests/
 │       └── instance.test.js
@@ -62,14 +66,20 @@ Cloud-pulse/
         ├── api/
         │   └── instanceApi.js
         ├── components/
+        │   ├── Antigravity.css
+        │   ├── Antigravity.jsx
         │   ├── FilterBar.jsx
         │   ├── InstanceCard.jsx
         │   ├── InstanceForm.jsx
         │   └── StatsBar.jsx
+        ├── context/
+        │   └── AuthContext.jsx
         ├── hooks/
         │   └── useInstances.js
         └── pages/
-            └── Dashboard.jsx
+            ├── Dashboard.jsx
+            ├── Login.jsx
+            └── Register.jsx
 ```
 
 ### Request & Data Flow
@@ -111,7 +121,21 @@ NODE_ENV=development
 MONGO_URI=mongodb://127.0.0.1:27017/cloudpulse
 MONGO_URI_TEST=mongodb://127.0.0.1:27017/cloudpulse_test
 CLIENT_URL=http://localhost:5173
+JWT_SECRET=your_jwt_secret_here
+JWT_EXPIRES_IN=7d
 ```
+
+### 3. Authentication & Demo Credentials
+
+CloudPulse uses JWT Bearer authentication across all `/api/instances` endpoints:
+
+- **Register:** `POST /api/auth/register` (`{ name, email, password }`)
+- **Login:** `POST /api/auth/login` (`{ email, password }`)
+- **One-Click Demo Login:** `POST /api/auth/demo` (creates/logs into the seeded demo account and populates sample GPU instances if empty)
+  - **Email:** `demo@cloudpulse.dev`
+  - **Password:** `DemoPassword123!`
+
+In the React frontend, `AuthContext` stores the JWT in `localStorage`, and an Axios request interceptor in `client/src/api/instanceApi.js` attaches `Authorization: Bearer <token>` to every API call while automatically logging out on `401 Unauthorized` responses.
 
 Create `client/.env` from `client/.env.example`:
 
@@ -168,7 +192,7 @@ During this project, the **Code0** VS Code extension was used alongside the loca
 
 ---
 
-## 9. Code0 Development Log (4 Detailed Tasks)
+## 9. Code0 Development Log (5 Detailed Tasks)
 
 ### Task 1: Mongoose Schema, Compound Indexing & Validation Middleware
 - **Task & Goal:** Design the `Instance` schema (`models/Instance.js`) with strict enums, numeric bounds (`0.01`–`100`), `{ status: 1, region: 1 }` indexing, and centralized error handling (`errorHandler.js`).
@@ -194,10 +218,16 @@ During this project, the **Code0** VS Code extension was used alongside the loca
 - **What I Independently Verified & Adjusted:** Added `GET /api/instances/:id` so `GET /api/instances/invalid-id` exercises `Instance.findById` and triggers `CastError` (`400`), and configured `instance.test.js` to honor `MONGO_URI_TEST` when provided while falling back to `mongodb-memory-server` for zero-config local test execution.
 - **Final Outcome:** All integration tests pass cleanly under `npm test`.
 
+### Task 5: JWT Authentication Middleware & Multi-Tenant Scoping
+- **Task & Goal:** Add JWT-based authentication (`bcryptjs` + `jsonwebtoken`), `User` model, `/api/auth/*` endpoints, `authMiddleware.js`, and user-scoped `/api/instances` queries + React `AuthContext` / Axios interceptors.
+- **How Code0 Helped:** Scaffolded the `User` schema, Express auth route handlers, and React `Login` / `Register` form components.
+- **What I Independently Verified & Adjusted:** Verified that `Instance.aggregate()` in `GET /api/instances/summary` does not auto-cast string IDs in `$match`, so `req.user.id` was explicitly wrapped with `new mongoose.Types.ObjectId(req.user.id)`. Verified that `authMiddleware.js` rejects missing, malformed, and expired Bearer tokens with `401`, and added integration tests confirming `401` responses on unauthenticated `/api/instances` requests and per-user data isolation.
+- **Final Outcome:** Protected API routes, user-scoped cost aggregations, and automatic `401` session handling in the frontend.
+
 ---
 
 ## 10. Known Limitations & Future Improvements
 
-- **Single-Tenant Mode:** Currently operates without user authentication or JWT-based multi-tenancy; adding user/team workspaces and RBAC is a natural next step.
+- **Workspace & RBAC:** Currently isolates instances per authenticated user; adding shared team workspaces and role-based access control (RBAC) is a natural next step.
 - **Simulated Billing Clock:** Cost projections (`24h` and `30d`) are computed from the instantaneous active hourly rate rather than historical state-transition logs. Tracking `startedAt`/`stoppedAt` session intervals would enable exact historical invoicing.
 - **Quota Enforcement:** Currently tracks instance counts and burn rates; future versions could enforce per-region GPU quota caps and trigger webhook/Slack alerts when burn rates exceed a threshold.

@@ -8,8 +8,11 @@ const {
   deleteInstance,
 } = require('../controllers/instanceController');
 const { validateInstancePayload } = require('../middleware/validateRequest');
+const { protect } = require('../middleware/authMiddleware');
 
 const router = express.Router();
+
+router.use(protect);
 
 router.get('/summary', getInstancesSummary);
 router.get('/', getInstances);

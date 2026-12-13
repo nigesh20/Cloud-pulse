@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const { Instance, STATUSES, REGIONS } = require('../models/Instance');
 
 const SORT_MAP = {
@@ -15,7 +16,7 @@ const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const getInstances = async (req, res, next) => {
   try {
     const { status, region, search, sort } = req.query;
-    const filter = {};
+    const filter = { user: req.user.id };
 
     if (status && STATUSES.includes(status)) {
       filter.status = status;
@@ -53,7 +54,9 @@ const getInstances = async (req, res, next) => {
  */
 const getInstancesSummary = async (req, res, next) => {
   try {
-    const matchStage = {};
+    const matchStage = {
+      user: new mongoose.Types.ObjectId(req.user.id),
+    };
     if (req.query.region && REGIONS.includes(req.query.region)) {
       matchStage.region = req.query.region;
     }
@@ -117,7 +120,10 @@ const getInstancesSummary = async (req, res, next) => {
  */
 const getInstanceById = async (req, res, next) => {
   try {
-    const instance = await Instance.findById(req.params.id);
+    const instance = await Instance.findOne({
+      _id: req.params.id,
+      user: req.user.id,
+    });
     if (!instance) {
       return res.status(404).json({
         success: false,
@@ -140,7 +146,10 @@ const getInstanceById = async (req, res, next) => {
  */
 const createInstance = async (req, res, next) => {
   try {
-    const instance = await Instance.create(req.body);
+    const instance = await Instance.create({
+      ...req.body,
+      user: req.user.id,
+    });
     return res.status(201).json({
       success: true,
       data: instance,
@@ -155,10 +164,15 @@ const createInstance = async (req, res, next) => {
  */
 const updateInstance = async (req, res, next) => {
   try {
-    const instance = await Instance.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
+    const instance = await Instance.findOneAndUpdate(
+      { _id: req.params.id, user: req.user.id },
+      req.body,
+      {
+        new: true,
+        runValidators: true,
+        context: 'query',
+      }
+    );
 
     if (!instance) {
       return res.status(404).json({
@@ -182,7 +196,10 @@ const updateInstance = async (req, res, next) => {
  */
 const deleteInstance = async (req, res, next) => {
   try {
-    const instance = await Instance.findByIdAndDelete(req.params.id);
+    const instance = await Instance.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user.id,
+    });
 
     if (!instance) {
       return res.status(404).json({
